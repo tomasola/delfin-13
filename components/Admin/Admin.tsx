@@ -20,14 +20,14 @@ export const Admin: React.FC = () => {
     }
   };
 
-  const handleExport = () => {
-    const records = getRecords();
+  const handleExport = async () => {
+    const records = await getRecords();
     const dataStr = JSON.stringify(records, null, 2);
     const blob = new Blob([dataStr], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `backup_industrial_${new Date().toISOString().slice(0,10)}.json`;
+    link.download = `backup_industrial_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -37,16 +37,16 @@ export const Admin: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      const success = importData(ev.target?.result as string);
+    reader.onload = async (ev) => {
+      const success = await importData(ev.target?.result as string);
       if (success) alert("Datos restaurados correctamente.");
       else alert("Error: Formato de archivo inválido.");
     };
     reader.readAsText(file);
   };
 
-  const handleReset = () => {
-    clearAllData();
+  const handleReset = async () => {
+    await clearAllData();
     setShowResetModal(false);
     alert("Base de datos vaciada.");
   };
@@ -55,14 +55,14 @@ export const Admin: React.FC = () => {
     return (
       <div className="h-full flex flex-col items-center justify-center p-6 gap-6 bg-slate-900">
         <div className="bg-slate-800 p-6 rounded-full">
-            <Lock size={48} className="text-slate-500" />
+          <Lock size={48} className="text-slate-500" />
         </div>
         <h2 className="text-2xl font-bold text-white">Acceso Restringido</h2>
         <div className="w-full max-w-xs">
-          <Input 
-            type="password" 
-            placeholder="PIN (1234)" 
-            value={pin} 
+          <Input
+            type="password"
+            placeholder="PIN (1234)"
+            value={pin}
             onChange={e => setPin(e.target.value)}
             className="text-center tracking-widest text-xl"
           />
@@ -76,13 +76,13 @@ export const Admin: React.FC = () => {
     <div className="p-6 h-full overflow-y-auto bg-slate-900 pb-24 space-y-8">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-white">Administración</h2>
-        <Button variant="ghost" onClick={() => setIsUnlocked(false)}><Unlock size={20}/></Button>
+        <Button variant="ghost" onClick={() => setIsUnlocked(false)}><Unlock size={20} /></Button>
       </div>
 
       {/* Data Management */}
       <section className="space-y-4">
         <h3 className="text-slate-400 text-sm font-bold uppercase tracking-wider border-b border-slate-800 pb-2">Base de Datos</h3>
-        
+
         <Button fullWidth variant="secondary" onClick={handleExport} className="justify-start">
           <Download className="mr-3 text-amber-500" /> Exportar Backup (JSON)
         </Button>
@@ -90,25 +90,25 @@ export const Admin: React.FC = () => {
         <Button fullWidth variant="secondary" onClick={() => fileInputRef.current?.click()} className="justify-start">
           <Upload className="mr-3 text-blue-400" /> Importar Backup
         </Button>
-        <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={handleImport}/>
+        <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={handleImport} />
       </section>
 
       {/* Danger Zone */}
       <section className="space-y-4">
         <h3 className="text-slate-400 text-sm font-bold uppercase tracking-wider border-b border-slate-800 pb-2">Zona de Peligro</h3>
-        
+
         <Button fullWidth variant="danger" onClick={() => setShowResetModal(true)} className="justify-start bg-red-900/50 hover:bg-red-900 text-red-200 border border-red-800">
           <Trash2 className="mr-3" /> Borrar Todo
         </Button>
       </section>
 
       {/* Installation info (Mockup) */}
-       <section className="p-4 bg-slate-800 rounded-xl flex items-center gap-4 opacity-70">
-         <Smartphone className="text-slate-400" size={24} />
-         <div className="text-xs text-slate-400">
-           Para instalar, usa "Agregar a Inicio" en el menú de tu navegador.
-         </div>
-       </section>
+      <section className="p-4 bg-slate-800 rounded-xl flex items-center gap-4 opacity-70">
+        <Smartphone className="text-slate-400" size={24} />
+        <div className="text-xs text-slate-400">
+          Para instalar, usa "Agregar a Inicio" en el menú de tu navegador.
+        </div>
+      </section>
 
       <Modal isOpen={showResetModal} onClose={() => setShowResetModal(false)} title="¿Borrar Base de Datos?">
         <div className="space-y-4">

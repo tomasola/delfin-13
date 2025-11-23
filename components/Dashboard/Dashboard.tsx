@@ -6,12 +6,13 @@ export const Dashboard: React.FC = () => {
   const [stats, setStats] = useState({ count: 0, lastDate: 'N/A' });
 
   useEffect(() => {
-    const records = getRecords();
-    setStats({
-      count: records.length,
-      lastDate: records.length > 0 
-        ? new Date(records[0].timestamp).toLocaleDateString() 
-        : 'N/A'
+    getRecords().then(records => {
+      setStats({
+        count: records.length,
+        lastDate: records.length > 0
+          ? new Date(records[0].timestamp).toLocaleDateString()
+          : 'N/A'
+      });
     });
   }, []);
 
@@ -36,7 +37,7 @@ export const Dashboard: React.FC = () => {
         <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-6 rounded-2xl border border-slate-700 shadow-lg">
           <div className="flex items-center gap-4 mb-3">
             <div className="p-3 bg-slate-700 rounded-lg text-amber-500">
-                <Calendar size={24} />
+              <Calendar size={24} />
             </div>
             <p className="text-slate-400 text-sm font-medium">Última Actividad</p>
           </div>
@@ -45,12 +46,12 @@ export const Dashboard: React.FC = () => {
       </div>
 
       <div className="mt-8 p-4 border border-slate-800 rounded-xl bg-slate-900/50">
-          <h3 className="text-slate-300 font-bold flex items-center mb-2">
-              <BarChart2 className="mr-2" size={20}/> Eficiencia
-          </h3>
-          <p className="text-sm text-slate-500">
-              Usa la pestaña de escaneo para digitalizar nuevas etiquetas. Recuerda exportar tus datos semanalmente desde la pestaña Admin.
-          </p>
+        <h3 className="text-slate-300 font-bold flex items-center mb-2">
+          <BarChart2 className="mr-2" size={20} /> Eficiencia
+        </h3>
+        <p className="text-sm text-slate-500">
+          Usa la pestaña de escaneo para digitalizar nuevas etiquetas. Recuerda exportar tus datos semanalmente desde la pestaña Admin.
+        </p>
       </div>
     </div>
   );

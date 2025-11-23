@@ -4,6 +4,7 @@ import { Camera, Upload, Save, RefreshCw, Edit3, Loader2, AlertTriangle, X, Zap 
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { analyzeImage } from '../../services/geminiService';
+import { compressImage } from '../../services/imageService';
 import { saveRecord, getRecords } from '../../services/storageService';
 import { generatePDF } from '../../services/pdfService';
 import { v4 as uuidv4 } from 'uuid';
@@ -23,9 +24,10 @@ export const Scanner: React.FC = () => {
   // Efecto para verificar duplicados en tiempo real cuando cambia la referencia o entramos en modo revisión
   useEffect(() => {
     if (status === 'review' && formData.reference) {
-      const records = getRecords();
-      const isDup = records.some(r => r.reference.trim().toLowerCase() === formData.reference.trim().toLowerCase());
-      setIsDuplicate(isDup);
+      getRecords().then(records => {
+        const isDup = records.some(r => r.reference.trim().toLowerCase() === formData.reference.trim().toLowerCase());
+        setIsDuplicate(isDup);
+      });
     } else {
       setIsDuplicate(false);
     }
@@ -35,21 +37,23 @@ export const Scanner: React.FC = () => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         if (ev.target?.result) {
-          setOriginalImage(ev.target.result as string);
-          processImage(ev.target.result as string);
+          const compressed = await compressImage(ev.target.result as string);
+          setOriginalImage(compressed);
+          processImage(compressed);
         }
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const capture = useCallback(() => {
+  const capture = useCallback(async () => {
     const imageSrc = webcamRef.current?.getScreenshot();
     if (imageSrc) {
-      setOriginalImage(imageSrc);
-      processImage(imageSrc);
+      const compressed = await compressImage(imageSrc);
+      setOriginalImage(compressed);
+      processImage(compressed);
     }
   }, [webcamRef]);
 
@@ -130,7 +134,7 @@ export const Scanner: React.FC = () => {
     });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formData.reference) {
       alert("Por favor ingrese una Referencia.");
       return;
@@ -150,8 +154,8 @@ export const Scanner: React.FC = () => {
       timestamp: Date.now()
     };
 
-    saveRecord(newRecord);
-    // generatePDF(newRecord); // Disabled automatic PDF generation
+    await saveRecord(newRecord);
+    generatePDF(newRecord);
 
     // Reset
     setStatus('idle');
@@ -166,10 +170,11 @@ export const Scanner: React.FC = () => {
       const response = await fetch('/sample.jpg');
       const blob = await response.blob();
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         if (ev.target?.result) {
-          setOriginalImage(ev.target.result as string);
-          processImage(ev.target.result as string);
+          const compressed = await compressImage(ev.target.result as string);
+          setOriginalImage(compressed);
+          processImage(compressed);
         }
       };
       reader.readAsDataURL(blob);

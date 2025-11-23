@@ -1,58 +1,70 @@
 import { ScanRecord } from '../types';
+import { initDB } from './db';
 
-const STORAGE_KEY = 'industrial_scanner_records_v1';
-
-export const getRecords = (): ScanRecord[] => {
+export const getRecords = async (): Promise<ScanRecord[]> => {
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
+    const db = await initDB();
+    const records = await db.getAllFromIndex('records', 'by-date');
+    return records.reverse(); // Newest first
   } catch (e) {
-    console.error("Error reading from storage", e);
+    console.error("Error reading from DB", e);
     return [];
   }
 };
 
-export const saveRecord = (record: ScanRecord): void => {
-  const records = getRecords();
-  // Prepend new record
-  const updatedRecords = [record, ...records];
+export const saveRecord = async (record: ScanRecord): Promise<void> => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRecords));
+    const db = await initDB();
+    await db.put('records', record);
   } catch (e) {
-    console.error("Storage quota exceeded possibly", e);
-    alert("Error: Almacenamiento lleno. Intente borrar registros antiguos.");
+    console.error("Error saving to DB", e);
+    alert("Error guardando el registro en la base de datos.");
   }
 };
 
-export const updateRecord = (updatedRecord: ScanRecord): void => {
-  const records = getRecords();
-  const index = records.findIndex(r => r.id === updatedRecord.id);
-  if (index !== -1) {
-    records[index] = updatedRecord;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+export const updateRecord = async (updatedRecord: ScanRecord): Promise<void> => {
+  try {
+    const db = await initDB();
+    await db.put('records', updatedRecord);
+  } catch (e) {
+    console.error("Error updating record", e);
   }
 };
 
-export const deleteRecord = (id: string): ScanRecord[] => {
-  const records = getRecords();
-  const updated = records.filter(r => r.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  return updated;
+export const deleteRecord = async (id: string): Promise<ScanRecord[]> => {
+  try {
+    const db = await initDB();
+    await db.delete('records', id);
+    return await getRecords();
+  } catch (e) {
+    console.error("Error deleting record", e);
+    return [];
+  }
 };
 
-export const importData = (jsonString: string): boolean => {
+export const importData = async (jsonString: string): Promise<boolean> => {
   try {
     const parsed = JSON.parse(jsonString);
     if (Array.isArray(parsed)) {
-      localStorage.setItem(STORAGE_KEY, jsonString);
+      const db = await initDB();
+      const tx = db.transaction('records', 'readwrite');
+      const store = tx.objectStore('records');
+
+      // Clear existing? Or merge? Let's merge/overwrite based on ID
+      for (const record of parsed) {
+        await store.put(record);
+      }
+      await tx.done;
       return true;
     }
     return false;
   } catch (e) {
+    console.error("Import error", e);
     return false;
   }
 };
 
-export const clearAllData = (): void => {
-  localStorage.removeItem(STORAGE_KEY);
+export const clearAllData = async (): Promise<void> => {
+  const db = await initDB();
+  await db.clear('records');
 };

@@ -10,7 +10,7 @@ import { Input } from '../ui/Input';
 export const History: React.FC = () => {
   const [records, setRecords] = useState<ScanRecord[]>([]);
   const [search, setSearch] = useState('');
-  
+
   // State for Delete
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [pin, setPin] = useState('');
@@ -31,10 +31,10 @@ export const History: React.FC = () => {
   const [zoomedImage, setZoomedImage] = useState<string | null>(null);
 
   useEffect(() => {
-    setRecords(getRecords());
+    getRecords().then(setRecords);
   }, []);
 
-  const filteredRecords = records.filter(r => 
+  const filteredRecords = records.filter(r =>
     r.reference.toLowerCase().includes(search.toLowerCase()) ||
     r.length.includes(search)
   );
@@ -45,9 +45,9 @@ export const History: React.FC = () => {
     setPin('');
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (pin === '1234' && deleteId) {
-      const updated = deleteRecord(deleteId);
+      const updated = await deleteRecord(deleteId);
       setRecords(updated);
       setDeleteId(null);
     } else {
@@ -76,7 +76,7 @@ export const History: React.FC = () => {
     }
   };
 
-  const saveEditedData = () => {
+  const saveEditedData = async () => {
     if (editRecordData) {
       const updatedRecord = {
         ...editRecordData,
@@ -84,9 +84,10 @@ export const History: React.FC = () => {
         length: editFormData.length,
         quantity: editFormData.quantity
       };
-      
-      updateRecord(updatedRecord);
-      setRecords(getRecords());
+
+      await updateRecord(updatedRecord);
+      const records = await getRecords();
+      setRecords(records);
       setShowEditFormModal(false);
       setEditRecordData(null);
     }
@@ -115,7 +116,7 @@ export const History: React.FC = () => {
     }
   };
 
-  const savePackingData = () => {
+  const savePackingData = async () => {
     if (packingRecordId) {
       const recordToUpdate = records.find(r => r.id === packingRecordId);
       if (recordToUpdate) {
@@ -124,8 +125,9 @@ export const History: React.FC = () => {
           boxSize: packingData.boxSize,
           packingPhoto: packingData.packingPhoto
         };
-        updateRecord(updatedRecord);
-        setRecords(getRecords()); // Refresh list
+        await updateRecord(updatedRecord);
+        const refreshed = await getRecords();
+        setRecords(refreshed);
         setShowPackingModal(false);
         setPackingRecordId(null);
       }
@@ -141,7 +143,7 @@ export const History: React.FC = () => {
       <div className="p-4 bg-slate-800 border-b border-slate-700 sticky top-0 z-10">
         <div className="relative">
           <Search className="absolute left-3 top-3.5 text-slate-400" size={18} />
-          <input 
+          <input
             type="text"
             placeholder="Buscar referencia..."
             className="w-full bg-slate-900 text-white pl-10 pr-4 py-3 rounded-lg border border-slate-700 focus:ring-2 focus:ring-amber-500 outline-none"
@@ -159,21 +161,21 @@ export const History: React.FC = () => {
         ) : (
           filteredRecords.map(record => (
             <div key={record.id} className="bg-slate-800 rounded-lg p-3 flex items-center gap-3 border border-slate-700/50 shadow-sm">
-              <div 
+              <div
                 onClick={() => record.croppedImage && setZoomedImage(record.croppedImage)}
                 className="w-16 h-16 bg-white rounded overflow-hidden flex-shrink-0 flex items-center justify-center relative cursor-pointer hover:ring-2 hover:ring-amber-500 transition-all"
               >
                 {record.croppedImage ? (
-                    <img src={record.croppedImage} alt="crop" className="w-full h-full object-contain" />
+                  <img src={record.croppedImage} alt="crop" className="w-full h-full object-contain" />
                 ) : (
-                    <span className="text-xs text-slate-300">No img</span>
+                  <span className="text-xs text-slate-300">No img</span>
                 )}
                 {/* Indicator if packing info exists */}
                 {(record.boxSize || record.packingPhoto) && (
-                   <div className="absolute top-0 right-0 w-3 h-3 bg-amber-500 rounded-bl-md"></div>
+                  <div className="absolute top-0 right-0 w-3 h-3 bg-amber-500 rounded-bl-md"></div>
                 )}
               </div>
-              
+
               <div className="flex-1 min-w-0">
                 <h3 className="text-white font-bold truncate">{record.reference}</h3>
                 <p className="text-slate-400 text-xs">L: {record.length} • Qty: {record.quantity}</p>
@@ -182,20 +184,20 @@ export const History: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-2">
-                <button 
+                <button
                   onClick={() => handlePackingRequest(record)}
                   className={`p-2 rounded hover:bg-slate-600 ${record.boxSize ? 'bg-amber-900/30 text-amber-500 border border-amber-500/30' : 'bg-slate-700 text-slate-300'}`}
                   title="Empaque y Fotos"
                 >
                   <Package size={18} />
                 </button>
-                 <button 
+                <button
                   onClick={() => handleEditRequest(record)}
                   className="p-2 bg-slate-700 text-blue-400 rounded hover:bg-slate-600"
                 >
                   <Pencil size={18} />
                 </button>
-                <button 
+                <button
                   onClick={() => handleDeleteRequest(record.id)}
                   className="p-2 bg-slate-700 text-red-400 rounded hover:bg-slate-600"
                 >
@@ -208,16 +210,16 @@ export const History: React.FC = () => {
       </div>
 
       {/* Modal for Delete Confirmation */}
-      <Modal 
-        isOpen={!!deleteId} 
+      <Modal
+        isOpen={!!deleteId}
         onClose={() => setDeleteId(null)}
         title="Borrar Registro"
       >
         <div className="space-y-4">
           <p className="text-slate-300">Introduce el PIN de seguridad para eliminar este registro.</p>
-          <Input 
-            type="password" 
-            placeholder="PIN (1234)" 
+          <Input
+            type="password"
+            placeholder="PIN (1234)"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             autoFocus
@@ -227,16 +229,16 @@ export const History: React.FC = () => {
       </Modal>
 
       {/* Modal for Edit PIN */}
-      <Modal 
-        isOpen={showEditPinModal} 
+      <Modal
+        isOpen={showEditPinModal}
         onClose={() => setShowEditPinModal(false)}
         title="Modificar Registro"
       >
         <div className="space-y-4">
           <p className="text-slate-300">Introduce el PIN de seguridad para editar los datos.</p>
-          <Input 
-            type="password" 
-            placeholder="PIN (1234)" 
+          <Input
+            type="password"
+            placeholder="PIN (1234)"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             autoFocus
@@ -246,31 +248,31 @@ export const History: React.FC = () => {
       </Modal>
 
       {/* Modal for Editing Data */}
-      <Modal 
-        isOpen={showEditFormModal} 
+      <Modal
+        isOpen={showEditFormModal}
         onClose={() => setShowEditFormModal(false)}
         title="Editar Datos"
       >
         <div className="space-y-2">
-          <Input 
+          <Input
             label="Referencia"
             value={editFormData.reference}
-            onChange={(e) => setEditFormData({...editFormData, reference: e.target.value})}
+            onChange={(e) => setEditFormData({ ...editFormData, reference: e.target.value })}
           />
-          <Input 
+          <Input
             label="Longitud"
             value={editFormData.length}
-            onChange={(e) => setEditFormData({...editFormData, length: e.target.value})}
+            onChange={(e) => setEditFormData({ ...editFormData, length: e.target.value })}
           />
-          <Input 
+          <Input
             label="Cantidad"
             value={editFormData.quantity}
-            onChange={(e) => setEditFormData({...editFormData, quantity: e.target.value})}
+            onChange={(e) => setEditFormData({ ...editFormData, quantity: e.target.value })}
           />
           <div className="mt-4">
-             <Button variant="primary" fullWidth onClick={saveEditedData}>
-               <Check className="mr-2" size={18}/> Guardar Cambios
-             </Button>
+            <Button variant="primary" fullWidth onClick={saveEditedData}>
+              <Check className="mr-2" size={18} /> Guardar Cambios
+            </Button>
           </div>
         </div>
       </Modal>
@@ -281,73 +283,73 @@ export const History: React.FC = () => {
         onClose={() => setShowPackingModal(false)}
         title="Datos de Empaque"
       >
-         <div className="space-y-4">
-            <Input 
-              label="Tamaño de la Caja"
-              placeholder="Ej. 30x40x20 cm"
-              value={packingData.boxSize}
-              onChange={(e) => setPackingData({...packingData, boxSize: e.target.value})}
+        <div className="space-y-4">
+          <Input
+            label="Tamaño de la Caja"
+            placeholder="Ej. 30x40x20 cm"
+            value={packingData.boxSize}
+            onChange={(e) => setPackingData({ ...packingData, boxSize: e.target.value })}
+          />
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-400">Foto del Empaque</label>
+
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              ref={packingFileInputRef}
+              onChange={handlePackingPhotoSelect}
             />
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-400">Foto del Empaque</label>
-              
-              <input 
-                type="file" 
-                accept="image/*" 
-                capture="environment"
-                className="hidden" 
-                ref={packingFileInputRef}
-                onChange={handlePackingPhotoSelect}
-              />
-
-              {packingData.packingPhoto ? (
-                <div className="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-950 aspect-video">
-                  <img src={packingData.packingPhoto} alt="Empaque" className="w-full h-full object-contain" />
-                  <button 
-                    onClick={removePackingPhoto}
-                    className="absolute top-2 right-2 bg-red-600 text-white p-1.5 rounded-full hover:bg-red-700"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              ) : (
-                <button 
-                  onClick={() => packingFileInputRef.current?.click()}
-                  className="w-full py-8 border-2 border-dashed border-slate-700 rounded-lg flex flex-col items-center text-slate-500 hover:border-amber-500 hover:text-amber-500 transition-colors bg-slate-800/50"
+            {packingData.packingPhoto ? (
+              <div className="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-950 aspect-video">
+                <img src={packingData.packingPhoto} alt="Empaque" className="w-full h-full object-contain" />
+                <button
+                  onClick={removePackingPhoto}
+                  className="absolute top-2 right-2 bg-red-600 text-white p-1.5 rounded-full hover:bg-red-700"
                 >
-                  <Camera size={32} className="mb-2" />
-                  <span>Tomar Foto de Caja</span>
+                  <X size={16} />
                 </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => packingFileInputRef.current?.click()}
+                className="w-full py-8 border-2 border-dashed border-slate-700 rounded-lg flex flex-col items-center text-slate-500 hover:border-amber-500 hover:text-amber-500 transition-colors bg-slate-800/50"
+              >
+                <Camera size={32} className="mb-2" />
+                <span>Tomar Foto de Caja</span>
+              </button>
+            )}
+          </div>
 
-            <div className="pt-2">
-               <Button variant="primary" fullWidth onClick={savePackingData}>
-                 <Check className="mr-2" size={18}/> Guardar Empaque
-               </Button>
-            </div>
-         </div>
+          <div className="pt-2">
+            <Button variant="primary" fullWidth onClick={savePackingData}>
+              <Check className="mr-2" size={18} /> Guardar Empaque
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       {/* Full Screen Image Zoom */}
       {zoomedImage && (
-        <div 
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-sm animate-in fade-in duration-200"
-            onClick={() => setZoomedImage(null)}
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/95 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={() => setZoomedImage(null)}
         >
-             <button 
-                onClick={() => setZoomedImage(null)} 
-                className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 z-10"
-            >
-                <X size={32} />
-            </button>
-            <img 
-                src={zoomedImage} 
-                alt="Vista ampliada" 
-                className="max-w-full max-h-[90vh] object-contain rounded shadow-2xl animate-in zoom-in-95 duration-200"
-                onClick={(e) => e.stopPropagation()} 
-            />
+          <button
+            onClick={() => setZoomedImage(null)}
+            className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 z-10"
+          >
+            <X size={32} />
+          </button>
+          <img
+            src={zoomedImage}
+            alt="Vista ampliada"
+            className="max-w-full max-h-[90vh] object-contain rounded shadow-2xl animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       )}
     </div>
